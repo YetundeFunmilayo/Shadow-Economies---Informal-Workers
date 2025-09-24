@@ -449,15 +449,36 @@
         reputation-score: (get total-score reputation),
         work-consistency: (get work-sessions income-summary),
         registered-since: (get registered-at worker),
-        loan-eligibility-score: (+ 
+        loan-eligibility-score: (+
           (get total-score reputation)
-          (if (<= (/ (get work-sessions income-summary) u5) u30) 
+          (if (<= (/ (get work-sessions income-summary) u5) u30)
               (/ (get work-sessions income-summary) u5) u30)
-          (if (<= (/ (get pension-balance income-summary) u10000) u20) 
+          (if (<= (/ (get pension-balance income-summary) u10000) u20)
               (/ (get pension-balance income-summary) u10000) u20)
         )
       })
     )
     (err err-worker-not-found)
   )
+)
+
+(define-public (update-worker-profile (new-name (string-ascii 50)) (new-work-type (string-ascii 30)))
+ (let (
+   (worker-data (unwrap! (map-get? worker-principals { principal: tx-sender }) (err err-worker-not-found)))
+   (worker-id (get worker-id worker-data))
+   (worker (unwrap! (get-worker worker-id) (err err-worker-not-found)))
+ )
+   (asserts! (var-get contract-enabled) (err err-owner-only))
+   (asserts! (get active worker) (err err-unauthorized))
+
+   (map-set workers
+     { worker-id: worker-id }
+     (merge worker {
+       name: new-name,
+       work-type: new-work-type
+     })
+   )
+
+   (ok true)
+ )
 )

@@ -1,4 +1,4 @@
- 💼 Empowering the invisible workforce with blockchain-based micro-identity and income verification
+ Empowering the invisible workforce with blockchain-based micro-identity and income verification
 
 ## 🌟 Overview
 
