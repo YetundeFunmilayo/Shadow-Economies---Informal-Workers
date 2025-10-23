@@ -34,6 +34,12 @@ The Shadow Economies platform provides informal workers (street vendors, artisan
 - Provide reputation and consistency metrics
 - Enable access to formal financial services
 
+### 🤝 Worker Referral Program
+- Refer new workers and earn pension bonuses
+- Automatic bonus distribution on first work log
+- Incentivize community growth and engagement
+- Seamless integration with existing pension system
+
 ## 🛠️ Usage Instructions
 
 ### Register as a Worker
@@ -68,6 +74,12 @@ The Shadow Economies platform provides informal workers (street vendors, artisan
 (contract-call? .shadow-economies add-manual-pension-contribution u500)
 ```
 
+### Refer Another Worker
+```clarity
+(contract-call? .shadow-economies refer-worker u1)
+;; Parameters: referrer-worker-id
+```
+
 ## 📈 Key Functions
 
 ### 📋 Read-Only Functions
@@ -84,6 +96,7 @@ The Shadow Economies platform provides informal workers (street vendors, artisan
 - `withdraw-pension(amount, reason)` - Withdraw pension funds
 - `add-manual-pension-contribution(amount)` - Add to pension
 - `request-income-verification(worker-id, months)` - Generate income proof
+- `refer-worker(referrer-id)` - Link to a referrer for bonus eligibility
 
 ### 🔐 Admin Functions
 - `update-worker-status(worker-id, active)` - Enable/disable worker

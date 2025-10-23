@@ -11,6 +11,7 @@
 (define-data-var next-worker-id uint u1)
 (define-data-var next-log-id uint u1)
 (define-data-var pension-rate uint u5)
+(define-data-var referral-bonus uint u100)
 
 (define-map workers
   { worker-id: uint }
@@ -71,6 +72,11 @@
     verified-earnings: uint,
     sessions-count: uint
   }
+)
+
+(define-map referrals
+  { referred-id: uint }
+  { referrer-id: uint }
 )
 
 (define-read-only (get-contract-info)
@@ -141,7 +147,7 @@
   )
     (asserts! (var-get contract-enabled) (err err-owner-only))
     (asserts! (is-none (map-get? worker-principals { principal: tx-sender })) (err err-worker-exists))
-    
+
     (map-set workers
       { worker-id: worker-id }
       {
@@ -156,14 +162,34 @@
         active: true
       }
     )
-    
+
     (map-set worker-principals
       { principal: tx-sender }
       { worker-id: worker-id }
     )
-    
+
     (var-set next-worker-id (+ worker-id u1))
     (ok worker-id)
+  )
+)
+
+(define-public (refer-worker (referrer-id uint))
+  (let (
+    (worker-data (unwrap! (map-get? worker-principals { principal: tx-sender }) (err err-worker-not-found)))
+    (worker-id (get worker-id worker-data))
+    (referrer (unwrap! (get-worker referrer-id) (err err-worker-not-found)))
+  )
+    (asserts! (var-get contract-enabled) (err err-owner-only))
+    (asserts! (not (is-eq worker-id referrer-id)) (err err-unauthorized))
+    (asserts! (get active referrer) (err err-unauthorized))
+    (asserts! (is-none (map-get? referrals { referred-id: worker-id })) (err err-worker-exists))
+
+    (map-set referrals
+      { referred-id: worker-id }
+      { referrer-id: referrer-id }
+    )
+
+    (ok true)
   )
 )
 
@@ -181,13 +207,45 @@
     (new-sessions (+ (get work-sessions worker) u1))
     (current-rating (get rating worker))
     (new-rating (/ (+ (* current-rating (get work-sessions worker)) client-rating) new-sessions))
+    (referral-bonus-amount (var-get referral-bonus))
+    (is-first-log (is-eq (get work-sessions worker) u0))
   )
+    (if is-first-log
+      (let (
+        (referrer-data-opt (map-get? referrals { referred-id: worker-id }))
+      )
+        (if (is-some referrer-data-opt)
+          (let (
+            (referrer-data (unwrap-panic referrer-data-opt))
+            (referrer-id (get referrer-id referrer-data))
+            (referrer-worker-opt (get-worker referrer-id))
+          )
+            (if (is-some referrer-worker-opt)
+              (let (
+                (referrer-worker (unwrap-panic referrer-worker-opt))
+                (current-referral-balance (get pension-balance referrer-worker))
+              )
+                (map-set workers
+                  { worker-id: referrer-id }
+                  (merge referrer-worker {
+                    pension-balance: (+ current-referral-balance referral-bonus-amount)
+                  })
+                )
+              )
+              true
+            )
+          )
+          true
+        )
+      )
+      true
+    )
     (asserts! (var-get contract-enabled) (err err-owner-only))
     (asserts! (> earnings u0) (err err-invalid-amount))
     (asserts! (> hours-worked u0) (err err-invalid-amount))
     (asserts! (and (>= client-rating u1) (<= client-rating u100)) (err err-invalid-rating))
     (asserts! (get active worker) (err err-unauthorized))
-    
+
     (map-set work-logs
       { log-id: log-id }
       {
@@ -200,7 +258,7 @@
         verified: true
       }
     )
-    
+
     (map-set workers
       { worker-id: worker-id }
       (merge worker {
@@ -210,7 +268,7 @@
         rating: new-rating
       })
     )
-    
+
     (var-set next-log-id (+ log-id u1))
     (ok {
       log-id: log-id,
