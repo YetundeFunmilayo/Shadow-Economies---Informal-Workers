@@ -79,6 +79,14 @@
   { referrer-id: uint }
 )
 
+(define-map skill-endorsements
+  { endorser-id: uint, endorsee-id: uint, skill: (string-ascii 30) }
+  {
+    timestamp: uint,
+    verified: bool
+  }
+)
+
 (define-read-only (get-contract-info)
   {
     enabled: (var-get contract-enabled),
@@ -521,22 +529,73 @@
 )
 
 (define-public (update-worker-profile (new-name (string-ascii 50)) (new-work-type (string-ascii 30)))
- (let (
-   (worker-data (unwrap! (map-get? worker-principals { principal: tx-sender }) (err err-worker-not-found)))
-   (worker-id (get worker-id worker-data))
-   (worker (unwrap! (get-worker worker-id) (err err-worker-not-found)))
- )
-   (asserts! (var-get contract-enabled) (err err-owner-only))
-   (asserts! (get active worker) (err err-unauthorized))
+  (let (
+    (worker-data (unwrap! (map-get? worker-principals { principal: tx-sender }) (err err-worker-not-found)))
+    (worker-id (get worker-id worker-data))
+    (worker (unwrap! (get-worker worker-id) (err err-worker-not-found)))
+  )
+    (asserts! (var-get contract-enabled) (err err-owner-only))
+    (asserts! (get active worker) (err err-unauthorized))
 
-   (map-set workers
-     { worker-id: worker-id }
-     (merge worker {
-       name: new-name,
-       work-type: new-work-type
-     })
-   )
+    (map-set workers
+      { worker-id: worker-id }
+      (merge worker {
+        name: new-name,
+        work-type: new-work-type
+      })
+    )
 
-   (ok true)
- )
+    (ok true)
+  )
+)
+
+(define-public (endorse-skill (endorsee-id uint) (skill (string-ascii 30)))
+  (let (
+    (endorser-data (unwrap! (map-get? worker-principals { principal: tx-sender }) (err err-worker-not-found)))
+    (endorser-id (get worker-id endorser-data))
+    (endorsee (unwrap! (get-worker endorsee-id) (err err-worker-not-found)))
+    (current-time burn-block-height)
+  )
+    (asserts! (var-get contract-enabled) (err err-owner-only))
+    (asserts! (not (is-eq endorser-id endorsee-id)) (err err-unauthorized))
+    (asserts! (get active endorsee) (err err-unauthorized))
+    (asserts! (is-none (map-get? skill-endorsements { endorser-id: endorser-id, endorsee-id: endorsee-id, skill: skill })) (err err-worker-exists))
+
+    (map-set skill-endorsements
+      { endorser-id: endorser-id, endorsee-id: endorsee-id, skill: skill }
+      {
+        timestamp: current-time,
+        verified: false
+      }
+    )
+
+    (ok true)
+  )
+)
+
+(define-public (verify-skill-endorsement (endorser-id uint) (endorsee-id uint) (skill (string-ascii 30)))
+  (let (
+    (endorsement (unwrap! (map-get? skill-endorsements { endorser-id: endorser-id, endorsee-id: endorsee-id, skill: skill }) (err err-worker-not-found)))
+  )
+    (asserts! (is-eq tx-sender contract-owner) (err err-owner-only))
+
+    (map-set skill-endorsements
+      { endorser-id: endorser-id, endorsee-id: endorsee-id, skill: skill }
+      (merge endorsement { verified: true })
+    )
+
+    (ok true)
+  )
+)
+
+(define-read-only (get-skill-endorsements (worker-id uint))
+  (let (
+    (worker (unwrap! (get-worker worker-id) (err err-worker-not-found)))
+  )
+    (ok {
+      worker-name: (get name worker),
+      work-type: (get work-type worker),
+      endorsements-count: u0
+    })
+  )
 )

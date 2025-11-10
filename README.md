@@ -40,6 +40,13 @@ The Shadow Economies platform provides informal workers (street vendors, artisan
 - Incentivize community growth and engagement
 - Seamless integration with existing pension system
 
+### 🏆 Skill Endorsement System
+- Workers can endorse specific skills of other workers
+- Build verifiable skill portfolios beyond work types
+- Admin verification for credibility
+- Enhance professional profiles for better opportunities
+- Support skill-based networking and job matching
+
 ## 🛠️ Usage Instructions
 
 ### Register as a Worker
@@ -80,6 +87,12 @@ The Shadow Economies platform provides informal workers (street vendors, artisan
 ;; Parameters: referrer-worker-id
 ```
 
+### Endorse a Skill
+```clarity
+(contract-call? .shadow-economies endorse-skill u2 "Carpentry")
+;; Parameters: endorsee-worker-id, skill-name
+```
+
 ## 📈 Key Functions
 
 ### 📋 Read-Only Functions
@@ -89,6 +102,7 @@ The Shadow Economies platform provides informal workers (street vendors, artisan
 - `verify-income-for-lender(worker-id, lender, months)` - Lender verification
 - `get-worker-reputation-score(worker-id)` - Reputation metrics
 - `get-worker-stats-for-loan(worker-id, months)` - Loan eligibility data
+- `get-skill-endorsements(worker-id)` - Get worker's skill endorsements
 
 ### ✍️ Public Functions
 - `register-worker(name, work-type)` - Register new worker
@@ -97,12 +111,14 @@ The Shadow Economies platform provides informal workers (street vendors, artisan
 - `add-manual-pension-contribution(amount)` - Add to pension
 - `request-income-verification(worker-id, months)` - Generate income proof
 - `refer-worker(referrer-id)` - Link to a referrer for bonus eligibility
+- `endorse-skill(endorsee-id, skill)` - Endorse a worker's skill
 
 ### 🔐 Admin Functions
 - `update-worker-status(worker-id, active)` - Enable/disable worker
 - `set-pension-rate(rate)` - Adjust pension contribution rate
 - `toggle-contract(enabled)` - Enable/disable contract
 - `verify-work-log(log-id)` - Verify work entries
+- `verify-skill-endorsement(endorser-id, endorsee-id, skill)` - Verify skill endorsements
 
 ## 🏆 Reputation System
 
